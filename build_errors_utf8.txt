@@ -1,0 +1,31 @@
+﻿  Determining projects to restore...
+  All projects are up-to-date for restore.
+D:\c sharp\journalapp\Services\JournalService.cs(66,83): warning CS8625: Cannot convert null literal to non-nullable reference type. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Services\JournalService.cs(66,169): warning CS8625: Cannot convert null literal to non-nullable reference type. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Services\SettingsService.cs(13,16): warning CS8618: Non-nullable event 'OnThemeChanged' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the event as nullable. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Services\DatabaseService.cs(12,16): warning CS8618: Non-nullable field '_connection' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(20,43): error CS0246: The type or namespace name 'DatabaseService' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(21,43): error CS0246: The type or namespace name 'SettingsService' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(22,43): error CS0246: The type or namespace name 'JournalService' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(23,43): error CS0122: 'IPdfExportService' is inaccessible due to its protection level [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(23,62): error CS0246: The type or namespace name 'PdfExportServicePlaceholder' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Components\Pages\TimelinePage.razor(59,32): warning CS8618: Non-nullable field '_entries' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+
+Build FAILED.
+
+D:\c sharp\journalapp\Services\JournalService.cs(66,83): warning CS8625: Cannot convert null literal to non-nullable reference type. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Services\JournalService.cs(66,169): warning CS8625: Cannot convert null literal to non-nullable reference type. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Services\SettingsService.cs(13,16): warning CS8618: Non-nullable event 'OnThemeChanged' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the event as nullable. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Services\DatabaseService.cs(12,16): warning CS8618: Non-nullable field '_connection' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\Components\Pages\TimelinePage.razor(59,32): warning CS8618: Non-nullable field '_entries' must contain a non-null value when exiting constructor. Consider adding the 'required' modifier or declaring the field as nullable. [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(20,43): error CS0246: The type or namespace name 'DatabaseService' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(21,43): error CS0246: The type or namespace name 'SettingsService' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(22,43): error CS0246: The type or namespace name 'JournalService' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(23,43): error CS0122: 'IPdfExportService' is inaccessible due to its protection level [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+D:\c sharp\journalapp\MauiProgram.cs(23,62): error CS0246: The type or namespace name 'PdfExportServicePlaceholder' could not be found (are you missing a using directive or an assembly reference?) [D:\c sharp\journalapp\journalapp.csproj::TargetFramework=net9.0-windows10.0.19041.0]
+    5 Warning(s)
+    5 Error(s)
+
+Time Elapsed 00:00:09.47
+
+Workload updates are available. Run `dotnet workload list` for more information.

@@ -1,0 +1,73 @@
+@page "/dashboard"
+@using journalapp.Services
+@using journalapp.Models
+@inject JournalService JournalService
+
+<h3>Dashboard</h3>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <h5>Current Streak</h5>
+            <h1 class="display-4 text-primary">@_streak</h1>
+            <small>days</small>
+        </div>
+    </div>
+     <div class="col-md-8">
+        <div class="card">
+            <h5>Mood Distribution</h5>
+            <!-- Simple CSS Bar Chart -->
+            @foreach (var mood in _moodStats)
+            {
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span>@mood.Key</span>
+                        <span>@mood.Value</span>
+                    </div>
+                    <div class="progress" style="height: 10px; background-color: #eee; border-radius: 5px;">
+                        <div class="progress-bar" style="width: @(CalculatePercentage(mood.Value))%; background-color: var(--primary-color); border-radius: 5px;"></div>
+                    </div>
+                </div>
+            }
+             @if (!_moodStats.Any())
+            {
+                <p>No mood data available.</p>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h5>Top Tags</h5>
+    <div class="d-flex flex-wrap gap-2">
+        @foreach (var tag in _topTags)
+        {
+            <span class="badge bg-secondary p-2">@tag.Key (@tag.Value)</span>
+        }
+        @if (!_topTags.Any())
+        {
+            <p>No tags used yet.</p>
+        }
+    </div>
+</div>
+
+@code {
+    private int _streak;
+    private Dictionary<MoodType, int> _moodStats = new();
+    private Dictionary<string, int> _topTags = new();
+    private int _totalEntries;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _streak = await JournalService.GetCurrentStreakAsync();
+        _moodStats = await JournalService.GetMoodDistributionAsync();
+        _topTags = await JournalService.GetTopTagsAsync();
+        _totalEntries = _moodStats.Sum(x => x.Value);
+    }
+
+    private double CalculatePercentage(int count)
+    {
+        if (_totalEntries == 0) return 0;
+        return (double)count / _totalEntries * 100;
+    }
+}

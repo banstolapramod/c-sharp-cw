@@ -1,0 +1,108 @@
+﻿@inherits LayoutComponentBase
+@inject journalapp.Services.SettingsService SettingsService
+@inject NavigationManager Navigation
+
+<div class="page" data-theme="@_currentTheme">
+    @if (_isLocked == null)
+    {
+        <div class="loading-screen" style="display: flex; align-items: center; justify-content: center; height: 100vh;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (_isLocked == true)
+    {
+       <div class="login-overlay" style="position: fixed; top:0; left:0; right:0; bottom:0; z-index: 2000; background: var(--bg-color); display: flex; align-items: center; justify-content: center;">
+            <div class="card p-4 shadow" style="width: 320px; text-align: center;">
+                <h3 class="mb-3">Journal Locked</h3>
+                <p class="text-muted mb-4">Please enter your PIN to continue</p>
+                <input type="password" @bind="_pin" class="form-control mb-3" placeholder="Enter PIN" @onkeypress="HandleEnter" autofocus />
+                <button class="btn btn-primary w-100" @onclick="Unlock">Unlock</button>
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <p class="text-danger mt-3 mb-0">@_errorMessage</p>
+                }
+            </div>
+       </div> 
+    }
+    else
+    {
+        <div class="sidebar">
+            <NavMenu />
+        </div>
+
+        <main>
+            <div class="top-row px-4">
+                <div class="fw-bold">@DateTime.Now.ToString("D")</div>
+                <button class="btn btn-sm btn-outline-secondary" @onclick="ToggleTheme">
+                    <i class="bi bi-@(_currentTheme == "dark" ? "sun" : "moon")-fill me-1"></i>
+                    @(_currentTheme == "dark" ? "Light Mode" : "Dark Mode")
+                </button>
+            </div>
+
+            <article class="content px-4">
+                @Body
+            </article>
+        </main>
+    }
+</div>
+
+@code {
+    private string _currentTheme = "light";
+    private bool? _isLocked;
+    private string _pin = "";
+    private string _errorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Subscribe to theme changes
+        SettingsService.OnThemeChanged += async () => {
+            await LoadTheme();
+            StateHasChanged();
+        };
+
+        // Load initial theme and security state
+        await Task.WhenAll(LoadTheme(), CheckSecurity());
+        StateHasChanged();
+    }
+
+    private async Task CheckSecurity()
+    {
+        var hasPin = await SettingsService.IsPinSetAsync();
+        _isLocked = hasPin;
+    }
+
+    private async Task LoadTheme()
+    {
+        var isDark = await SettingsService.IsDarkModeAsync();
+        _currentTheme = isDark ? "dark" : "light";
+    }
+    private async Task ToggleTheme()
+    {
+         var isDark = await SettingsService.IsDarkModeAsync();
+         await SettingsService.SetThemeAsync(!isDark);
+    }
+
+    private async Task Unlock()
+    {
+        if (await SettingsService.VerifyPinAsync(_pin))
+        {
+            _isLocked = false;
+            StateHasChanged();
+        }
+        else
+        {
+            _errorMessage = "Incorrect PIN";
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleEnter(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await Unlock();
+        }
+    }
+}

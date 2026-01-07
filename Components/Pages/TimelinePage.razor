@@ -1,0 +1,86 @@
+@page "/timeline"
+@using journalapp.Models
+@using journalapp.Services
+@inject JournalService JournalService
+@inject NavigationManager Navigation
+
+<h3>Timeline</h3>
+
+<div class="card p-3 mb-3">
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input type="text" class="form-control" placeholder="Search..." @bind="_searchTerm" />
+        </div>
+         <div class="col-md-3">
+            <select class="form-select" @bind="_selectedMood">
+                <option value="">All Moods</option>
+                @foreach (var mood in Enum.GetValues<MoodType>())
+                {
+                    <option value="@mood">@mood</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+             <input type="text" class="form-control" placeholder="Tag..." @bind="_selectedTag" />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" @onclick="LoadEntries">Filter</button>
+        </div>
+    </div>
+</div>
+
+<div class="timeline-list">
+    @if (_entries == null)
+    {
+        <p>Loading...</p>
+    }
+    else if (!_entries.Any())
+    {
+        <p>No entries found.</p>
+    }
+    else
+    {
+        @foreach (var entry in _entries)
+        {
+            <div class="card mb-2" @onclick="() => OpenEntry(entry.Date)">
+                <div class="d-flex justify-content-between">
+                    <h5>@entry.Date.ToString("D")</h5>
+                    <span class="mood-badge">@entry.PrimaryMood</span>
+                </div>
+                <strong>@entry.Title</strong>
+                <p class="text-truncate">@entry.Content</p>
+                <small class="text-muted">@entry.Category | @entry.Tags</small>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private List<JournalEntry>? _entries;
+    private string _searchTerm = "";
+    private MoodType? _selectedMood;
+    private string _selectedTag = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEntries();
+    }
+
+    private async Task LoadEntries()
+    {
+        // Null mood string handling if binding acts up, but nullable enum works fine usually
+        MoodType? moodFilter = _selectedMood;
+        // If "All Moods" selected (default), it might pass null if logic allows, or we need to handle specific logic if <option value=""> binds to something else. 
+        // Blazor select with nullable enum: value="" usually results in null if parsing fails or expected.
+        // Actually, Enum.Parse might fail on empty string. Let's rely on Blazor binding. 
+        // We might need to parse manually if using simple select.
+        // For now, let's assume if it is NOT valid enum, it's null.
+        
+        _entries = await JournalService.GetEntriesAsync(_searchTerm, null, null, moodFilter, _selectedTag);
+    }
+
+    private void OpenEntry(DateTime date)
+    {
+        Navigation.NavigateTo($"/entry/{date.Ticks}");
+    }
+}

@@ -1,0 +1,135 @@
+@page "/"
+@page "/entry/{DateTicks:long}"
+@using journalapp.Models
+@using journalapp.Services
+@inject JournalService JournalService
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+
+<h1>Daily Journal</h1>
+
+<div class="journal-editor">
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label class="form-label">Date</label>
+            <input type="date" class="form-control" value="@_entryDate.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Title</label>
+            <input type="text" @bind="_entry.Title" class="form-control" placeholder="Title of your day..." />
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Primary Mood</label>
+        <select @bind="_entry.PrimaryMood" class="form-select">
+            @foreach (var mood in Enum.GetValues<MoodType>())
+            {
+                <option value="@mood">@mood</option>
+            }
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Content (Markdown supported)</label>
+        <textarea @bind="_entry.Content" class="form-control" placeholder="Write your thoughts..."></textarea>
+    </div>
+    
+    <!-- Simple Preview Toggle -->
+    <div class="mb-3">
+        <button class="btn btn-sm btn-outline-secondary" @onclick="() => _showPreview = !_showPreview">
+            @(_showPreview ? "Hide Preview" : "Show Preview")
+        </button>
+    </div>
+
+    @if (_showPreview)
+    {
+        <div class="card mb-3">
+             <!-- Placeholder for real Markdown rendering -->
+            <div class="card-body">
+                <h6>Preview (Raw)</h6>
+               <pre>@_entry.Content</pre>
+            </div>
+        </div>
+    }
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label class="form-label">Category</label>
+            <input type="text" @bind="_entry.Category" class="form-control" placeholder="e.g. Personal, Work" />
+        </div>
+        <div class="col-md-6">
+             <label class="form-label">Tags (comma separated)</label>
+             <input type="text" @bind="_entry.Tags" class="form-control" placeholder="e.g. gym, reading, travel" />
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between">
+        <button class="btn btn-primary" @onclick="SaveEntry">Save Entry</button>
+        @if (_entry.Id > 0)
+        {
+            <button class="btn btn-danger" @onclick="DeleteEntry">Delete</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(_statusMessage))
+    {
+        <div class="alert alert-info mt-3">@_statusMessage</div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public long? DateTicks { get; set; }
+
+    private DateTime _entryDate = DateTime.Today;
+    private JournalEntry _entry = new();
+    private string _statusMessage = "";
+    private bool _showPreview = false;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (DateTicks.HasValue)
+        {
+            _entryDate = new DateTime(DateTicks.Value);
+        }
+        await LoadEntryForDate(_entryDate);
+    }
+
+    private async Task OnDateChanged(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var date))
+        {
+            _entryDate = date;
+            await LoadEntryForDate(_entryDate);
+             // Update URL to reflect date change without reload, or just leave it
+             // Navigation.NavigateTo($"/entry/{_entryDate.Ticks}", false); 
+        }
+    }
+
+    private async Task LoadEntryForDate(DateTime date)
+    {
+        _entry = await JournalService.GetOrCreateEntryForDateAsync(date);
+        _statusMessage = "";
+    }
+
+    private async Task SaveEntry()
+    {
+        await JournalService.SaveEntryAsync(_entry);
+        _statusMessage = "Entry saved successfully!";
+        // Clear message after 3 seconds
+        await Task.Delay(3000);
+        _statusMessage = "";
+    }
+
+    private async Task DeleteEntry()
+    {
+        if (await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this entry?"))
+        {
+            await JournalService.DeleteEntryAsync(_entry);
+            // Reload (reset)
+            _entry = await JournalService.GetOrCreateEntryForDateAsync(_entryDate);
+             _statusMessage = "Entry deleted.";
+        }
+    }
+}

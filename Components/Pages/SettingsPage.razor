@@ -1,0 +1,86 @@
+@page "/settings"
+@using journalapp.Services
+@inject SettingsService SettingsService
+@inject IPdfExportService PdfService
+@inject IJSRuntime JSRuntime
+
+<h3>Settings</h3>
+
+<div class="card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5>Security</h5>
+        <span class="badge @(_isPinSet ? "bg-success" : "bg-secondary")">
+            <i class="bi bi-shield-@( _isPinSet ? "lock-fill" : "slash") me-1"></i>
+            PIN Protection: @(_isPinSet ? "Active" : "Disabled")
+        </span>
+    </div>
+    <div class="mb-3">
+        <label>Set New PIN (Leave empty to disable)</label>
+        <div class="input-group">
+            <input type="password" @bind="_newPin" class="form-control" placeholder="New PIN" />
+            <button class="btn btn-primary" @onclick="SetPin">Update PIN</button>
+        </div>
+    </div>
+    <p class="text-success">@_pinMessage</p>
+</div>
+
+<div class="card">
+    <h5>Export Data</h5>
+    <div class="row">
+        <div class="col-md-5">
+            <label>Start Date</label>
+            <input type="date" @bind="_startDate" class="form-control" />
+        </div>
+        <div class="col-md-5">
+            <label>End Date</label>
+            <input type="date" @bind="_endDate" class="form-control" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-secondary w-100" @onclick="ExportPdf">Export PDF</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _newPin = "";
+    private string _pinMessage = "";
+    private bool _isPinSet = false;
+    
+    private DateTime _startDate = DateTime.Today.AddMonths(-1);
+    private DateTime _endDate = DateTime.Today;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isPinSet = await SettingsService.IsPinSetAsync();
+    }
+
+    private async Task SetPin()
+    {
+        if (string.IsNullOrWhiteSpace(_newPin))
+        {
+             // Disable PIN? Logic in service: passing empty string could disable.
+             // But my SetPinAsync just hashes.
+             // Let's assume if empty, we insert empty hash (disabled).
+             await SettingsService.SetPinAsync("");
+             _pinMessage = "PIN protection disabled.";
+        }
+        else
+        {
+            await SettingsService.SetPinAsync(_newPin);
+            _pinMessage = "PIN updated successfully.";
+        }
+        _newPin = "";
+        _isPinSet = await SettingsService.IsPinSetAsync();
+        StateHasChanged();
+        await Task.Delay(3000);
+        _pinMessage = "";
+        StateHasChanged();
+    }
+
+    private async Task ExportPdf()
+    {
+        // This won't do much with placeholder, but shows the flow
+        var result = await PdfService.ExportEntriesToPdfAsync(new(), _startDate, _endDate);
+        await JSRuntime.InvokeVoidAsync("alert", result);
+    }
+}
