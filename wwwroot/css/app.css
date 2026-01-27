@@ -26,7 +26,8 @@
     --card-bg: #1e1e1e;
 }
 
-html, body {
+html,
+body {
     font-family: var(--font-family);
     background-color: var(--bg-color);
     color: var(--text-color);
@@ -99,7 +100,8 @@ main {
 }
 
 .nav-link:hover {
-    background-color: rgba(98, 0, 234, 0.05); /* slightly purple tint */
+    background-color: rgba(98, 0, 234, 0.05);
+    /* slightly purple tint */
     color: var(--primary-color);
 }
 
@@ -114,7 +116,12 @@ main {
 }
 
 /* Typography & Elements */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
     margin-top: 0;
     font-weight: 600;
 }
@@ -151,7 +158,8 @@ button {
     color: white;
 }
 
-.form-control, .form-select {
+.form-control,
+.form-select {
     display: block;
     width: 100%;
     padding: 0.5rem;
@@ -163,7 +171,8 @@ button {
     margin-bottom: 1rem;
 }
 
-.form-control:focus, .form-select:focus {
+.form-control:focus,
+.form-select:focus {
     outline: none;
     border-color: var(--primary-color);
     box-shadow: 0 0 0 2px rgba(98, 0, 234, 0.2);
@@ -180,7 +189,7 @@ textarea.form-control {
     border-radius: 12px;
     padding: 1.5rem;
     margin-bottom: 1.5rem;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 /* Custom Components */
@@ -238,10 +247,77 @@ textarea.form-control {
 
 /* Animations */
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.fade-in {
-    animation: fadeIn 0.3s ease-out forwards;
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.4s ease-out forwards;
+}
+
+.animate-slide-up {
+    animation: slideUp 0.5s ease-out forwards;
+}
+
+/* Utilities */
+.highlight-hover {
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+}
+
+.highlight-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1) !important;
+}
+
+.text-truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Component Refinement */
+.preview-panel {
+    background-color: var(--bg-color) !important;
+    border-color: var(--border-color) !important;
+}
+
+.preview-panel p {
+    margin-bottom: 0.5rem;
+}
+
+.badge {
+    padding: 0.4em 0.8em;
+    font-weight: 500;
+}
+
+.entry-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+}
+
+.prebuilt-tags .btn {
+    border-radius: 20px;
 }

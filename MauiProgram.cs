@@ -21,7 +21,7 @@ namespace journalapp
             builder.Services.AddSingleton<DatabaseService>();
             builder.Services.AddSingleton<SettingsService>();
             builder.Services.AddSingleton<JournalService>();
-            builder.Services.AddSingleton<IPdfExportService, PdfExportServicePlaceholder>();
+            builder.Services.AddSingleton<IPdfExportService, PdfExportService>();
 
 #if DEBUG
     		builder.Services.AddBlazorWebViewDeveloperTools();

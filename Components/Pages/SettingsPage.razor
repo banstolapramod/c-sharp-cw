@@ -1,6 +1,7 @@
 @page "/settings"
 @using journalapp.Services
 @inject SettingsService SettingsService
+@inject JournalService JournalService
 @inject IPdfExportService PdfService
 @inject IJSRuntime JSRuntime
 
@@ -79,8 +80,23 @@
 
     private async Task ExportPdf()
     {
-        // This won't do much with placeholder, but shows the flow
-        var result = await PdfService.ExportEntriesToPdfAsync(new(), _startDate, _endDate);
+        _pinMessage = "Preparing PDF...";
+        StateHasChanged();
+
+        var entries = await JournalService.GetEntriesAsync(from: _startDate, to: _endDate);
+        if (entries == null || !entries.Any())
+        {
+             await JSRuntime.InvokeVoidAsync("alert", "No entries found in the selected date range.");
+             _pinMessage = "";
+             return;
+        }
+
+        var result = await PdfService.ExportEntriesToPdfAsync(entries, _startDate, _endDate);
+        _pinMessage = result;
         await JSRuntime.InvokeVoidAsync("alert", result);
+        
+        await Task.Delay(5000);
+        _pinMessage = "";
+        StateHasChanged();
     }
 }

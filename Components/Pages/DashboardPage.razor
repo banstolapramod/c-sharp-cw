@@ -3,71 +3,125 @@
 @using journalapp.Models
 @inject JournalService JournalService
 
-<h3>Dashboard</h3>
+<div class="container animate-fade-in">
+    <h3 class="mb-4">Dashboard & Insights</h3>
 
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-center">
-            <h5>Current Streak</h5>
-            <h1 class="display-4 text-primary">@_streak</h1>
-            <small>days</small>
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center p-3 shadow-sm border-0">
+                <i class="bi bi-fire text-danger h1 mb-2"></i>
+                <h6 class="text-muted">Current Streak</h6>
+                <h2 class="display-6 fw-bold">@_streak</h2>
+                <small>days</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-3 shadow-sm border-0">
+                <i class="bi bi-trophy text-warning h1 mb-2"></i>
+                <h6 class="text-muted">Longest Streak</h6>
+                <h2 class="display-6 fw-bold">@_longestStreak</h2>
+                <small>days</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-3 shadow-sm border-0">
+                <i class="bi bi-calendar-x text-muted h1 mb-2"></i>
+                <h6 class="text-muted">Missed Days</h6>
+                <h2 class="display-6 fw-bold">@_missedDays</h2>
+                <small>total</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center p-3 shadow-sm border-0">
+                <i class="bi bi-file-earmark-text text-primary h1 mb-2"></i>
+                <h6 class="text-muted">Total Entries</h6>
+                <h2 class="display-6 fw-bold">@_totalEntries</h2>
+                <small>journal entries</small>
+            </div>
         </div>
     </div>
-     <div class="col-md-8">
-        <div class="card">
-            <h5>Mood Distribution</h5>
-            <!-- Simple CSS Bar Chart -->
-            @foreach (var mood in _moodStats)
-            {
-                <div class="mb-2">
-                    <div class="d-flex justify-content-between">
-                        <span>@mood.Key</span>
-                        <span>@mood.Value</span>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card p-4 shadow-sm border-0 h-100">
+                <h5 class="mb-3">Mood Distribution</h5>
+                @foreach (var mood in _moodStats)
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>@mood.Key</span>
+                            <span class="fw-bold">@mood.Value (@(CalculatePercentage(mood.Value))%)</span>
+                        </div>
+                        <div class="progress" style="height: 12px; border-radius: 6px;">
+                            <div class="progress-bar bg-primary" style="width: @(CalculatePercentage(mood.Value))%; border-radius: 6px;"></div>
+                        </div>
                     </div>
-                    <div class="progress" style="height: 10px; background-color: #eee; border-radius: 5px;">
-                        <div class="progress-bar" style="width: @(CalculatePercentage(mood.Value))%; background-color: var(--primary-color); border-radius: 5px;"></div>
-                    </div>
+                }
+                 @if (!_moodStats.Any())
+                {
+                    <p class="text-muted">No mood data recorded yet.</p>
+                }
+            </div>
+        </div>
+         <div class="col-md-6">
+            <div class="card p-4 shadow-sm border-0 h-100">
+                <h5 class="mb-3">Most Used Tags</h5>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    @foreach (var tag in _topTags)
+                    {
+                        <span class="badge bg-info text-dark p-2">
+                             <i class="bi bi-tag-fill me-1"></i> @tag.Key (@tag.Value)
+                        </span>
+                    }
+                    @if (!_topTags.Any())
+                    {
+                        <p class="text-muted">No tags assigned to entries yet.</p>
+                    }
                 </div>
-            }
-             @if (!_moodStats.Any())
-            {
-                <p>No mood data available.</p>
-            }
+                
+                <h5 class="mb-3">Word Count Trends (Last 7 Days)</h5>
+                <div class="word-trends">
+                    @foreach (var trend in _wordTrends.OrderByDescending(t => t.Key).Take(7))
+                    {
+                        <div class="d-flex align-items-center mb-2">
+                            <div style="width: 100px;" class="small text-muted">@trend.Key.ToString("MMM dd")</div>
+                            <div class="flex-grow-1">
+                                <div class="progress" style="height: 10px;">
+                                    <div class="progress-bar bg-success" style="width: @(Math.Min(100, trend.Value / 5))%;"></div>
+                                </div>
+                            </div>
+                            <div style="width: 50px;" class="text-end small">@trend.Value</div>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
-    </div>
-</div>
-
-<div class="card">
-    <h5>Top Tags</h5>
-    <div class="d-flex flex-wrap gap-2">
-        @foreach (var tag in _topTags)
-        {
-            <span class="badge bg-secondary p-2">@tag.Key (@tag.Value)</span>
-        }
-        @if (!_topTags.Any())
-        {
-            <p>No tags used yet.</p>
-        }
     </div>
 </div>
 
 @code {
     private int _streak;
+    private int _longestStreak;
+    private int _missedDays;
     private Dictionary<MoodType, int> _moodStats = new();
     private Dictionary<string, int> _topTags = new();
+    private Dictionary<DateTime, int> _wordTrends = new();
     private int _totalEntries;
 
     protected override async Task OnInitializedAsync()
     {
         _streak = await JournalService.GetCurrentStreakAsync();
+        _longestStreak = await JournalService.GetLongestStreakAsync();
+        _missedDays = await JournalService.GetMissedDaysAsync();
         _moodStats = await JournalService.GetMoodDistributionAsync();
         _topTags = await JournalService.GetTopTagsAsync();
+        _wordTrends = await JournalService.GetWordCountTrendsAsync(30);
         _totalEntries = _moodStats.Sum(x => x.Value);
     }
 
-    private double CalculatePercentage(int count)
+    private int CalculatePercentage(int count)
     {
         if (_totalEntries == 0) return 0;
-        return (double)count / _totalEntries * 100;
+        return (int)Math.Round((double)count / _totalEntries * 100);
     }
 }

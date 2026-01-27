@@ -2,80 +2,114 @@
 @page "/entry/{DateTicks:long}"
 @using journalapp.Models
 @using journalapp.Services
+@using Markdig
 @inject JournalService JournalService
 @inject IJSRuntime JSRuntime
 @inject NavigationManager Navigation
 
-<h1>Daily Journal</h1>
-
-<div class="journal-editor">
-    <div class="row mb-3">
-        <div class="col-md-6">
-            <label class="form-label">Date</label>
-            <input type="date" class="form-control" value="@_entryDate.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" />
-        </div>
-        <div class="col-md-6">
-            <label class="form-label">Title</label>
-            <input type="text" @bind="_entry.Title" class="form-control" placeholder="Title of your day..." />
-        </div>
-    </div>
-
-    <div class="mb-3">
-        <label class="form-label">Primary Mood</label>
-        <select @bind="_entry.PrimaryMood" class="form-select">
-            @foreach (var mood in Enum.GetValues<MoodType>())
+<div class="container animate-fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Daily Journal</h1>
+        <div class="text-muted">
+            @if (_entry.Id > 0)
             {
-                <option value="@mood">@mood</option>
+                <small>Created: @_entry.CreatedAt.ToString("g") | Updated: @_entry.UpdatedAt.ToString("g")</small>
             }
-        </select>
+        </div>
     </div>
 
-    <div class="mb-3">
-        <label class="form-label">Content (Markdown supported)</label>
-        <textarea @bind="_entry.Content" class="form-control" placeholder="Write your thoughts..."></textarea>
-    </div>
-    
-    <!-- Simple Preview Toggle -->
-    <div class="mb-3">
-        <button class="btn btn-sm btn-outline-secondary" @onclick="() => _showPreview = !_showPreview">
-            @(_showPreview ? "Hide Preview" : "Show Preview")
-        </button>
-    </div>
-
-    @if (_showPreview)
-    {
-        <div class="card mb-3">
-             <!-- Placeholder for real Markdown rendering -->
-            <div class="card-body">
-                <h6>Preview (Raw)</h6>
-               <pre>@_entry.Content</pre>
+    <div class="journal-editor card p-4 shadow-sm border-0">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <label class="form-label fw-bold">Date</label>
+                <input type="date" class="form-control" value="@_entryDate.ToString("yyyy-MM-dd")" @onchange="OnDateChanged" />
+            </div>
+            <div class="col-md-8">
+                <label class="form-label fw-bold">Title</label>
+                <input type="text" @bind="_entry.Title" class="form-control" placeholder="Title of your day..." />
             </div>
         </div>
-    }
 
-    <div class="row mb-3">
-        <div class="col-md-6">
-            <label class="form-label">Category</label>
-            <input type="text" @bind="_entry.Category" class="form-control" placeholder="e.g. Personal, Work" />
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label class="form-label fw-bold">Primary Mood (Required)</label>
+                <select @bind="_entry.PrimaryMood" class="form-select">
+                    @foreach (var mood in Enum.GetValues<MoodType>())
+                    {
+                        <option value="@mood">@mood</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-bold">Secondary Moods (Up to 2)</label>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var mood in Enum.GetValues<MoodType>())
+                    {
+                        var isChecked = _entry.SecondaryMoods.Contains(mood);
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" checked="@isChecked" 
+                                   disabled="@(!isChecked && _entry.SecondaryMoods.Count >= 2)"
+                                   @onchange="(e) => ToggleSecondaryMood(mood, e.Value)" id="mood-@mood" />
+                            <label class="form-check-label" for="mood-@mood">@mood</label>
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
-        <div class="col-md-6">
-             <label class="form-label">Tags (comma separated)</label>
-             <input type="text" @bind="_entry.Tags" class="form-control" placeholder="e.g. gym, reading, travel" />
-        </div>
-    </div>
 
-    <div class="d-flex justify-content-between">
-        <button class="btn btn-primary" @onclick="SaveEntry">Save Entry</button>
-        @if (_entry.Id > 0)
+        <div class="mb-3">
+            <label class="form-label fw-bold">Content (Markdown supported)</label>
+            <div class="row">
+                <div class="col-md-6">
+                    <textarea @bind="_entry.Content" @bind:event="oninput" class="form-control" style="height: 300px;" placeholder="Write your thoughts..."></textarea>
+                    <div class="mt-2 text-muted small">Word count: @WordCount</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="preview-panel border rounded p-3 bg-light" style="height: 300px; overflow-y: auto;">
+                        <div class="text-muted small mb-2">Live Preview</div>
+                        @ConvertMarkdown(_entry.Content)
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+             <label class="form-label fw-bold">Category</label>
+             <input type="text" @bind="_entry.Category" class="form-control" placeholder="e.g. Personal, Work, Travel" />
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-bold">Tags</label>
+            <div class="input-group mb-2">
+                <span class="input-group-text"><i class="bi bi-tag"></i></span>
+                <input type="text" @bind="_entry.Tags" class="form-control" placeholder="e.g. gym, reading, travel (comma separated)" />
+            </div>
+            <div class="prebuilt-tags d-flex flex-wrap gap-2">
+                <span class="small text-muted me-2">Common:</span>
+                @foreach (var tag in _prebuiltTags)
+                {
+                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => AddTag(tag)">+ @tag</button>
+                }
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between">
+            <button class="btn btn-primary px-4 py-2" @onclick="SaveEntry">
+                <i class="bi bi-check2-circle me-1"></i> Save Entry
+            </button>
+            @if (_entry.Id > 0)
+            {
+                <button class="btn btn-outline-danger" @onclick="DeleteEntry">
+                    <i class="bi bi-trash me-1"></i> Delete
+                </button>
+            }
+        </div>
+
+        @if (!string.IsNullOrEmpty(_statusMessage))
         {
-            <button class="btn btn-danger" @onclick="DeleteEntry">Delete</button>
+            <div class="alert alert-info mt-3 animate-slide-up">@_statusMessage</div>
         }
     </div>
-
-    @if (!string.IsNullOrEmpty(_statusMessage))
-    {
-        <div class="alert alert-info mt-3">@_statusMessage</div>
-    }
 </div>
 
 @code {
@@ -85,7 +119,11 @@
     private DateTime _entryDate = DateTime.Today;
     private JournalEntry _entry = new();
     private string _statusMessage = "";
-    private bool _showPreview = false;
+    private readonly string[] _prebuiltTags = { "Work", "Personal", "Health", "Gratitude", "Exercise", "Reading", "Study", "Hobby" };
+
+    private int WordCount => string.IsNullOrWhiteSpace(_entry.Content) 
+        ? 0 
+        : _entry.Content.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Length;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -102,8 +140,7 @@
         {
             _entryDate = date;
             await LoadEntryForDate(_entryDate);
-             // Update URL to reflect date change without reload, or just leave it
-             // Navigation.NavigateTo($"/entry/{_entryDate.Ticks}", false); 
+            Navigation.NavigateTo($"/entry/{_entryDate.Ticks}", false); 
         }
     }
 
@@ -117,9 +154,10 @@
     {
         await JournalService.SaveEntryAsync(_entry);
         _statusMessage = "Entry saved successfully!";
-        // Clear message after 3 seconds
+        StateHasChanged();
         await Task.Delay(3000);
         _statusMessage = "";
+        StateHasChanged();
     }
 
     private async Task DeleteEntry()
@@ -127,9 +165,48 @@
         if (await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this entry?"))
         {
             await JournalService.DeleteEntryAsync(_entry);
-            // Reload (reset)
             _entry = await JournalService.GetOrCreateEntryForDateAsync(_entryDate);
-             _statusMessage = "Entry deleted.";
+            _statusMessage = "Entry deleted.";
+            StateHasChanged();
+            await Task.Delay(3000);
+            _statusMessage = "";
+            StateHasChanged();
         }
+    }
+
+    private void ToggleSecondaryMood(MoodType mood, object? value)
+    {
+        var isChecked = value is bool b && b;
+        var current = _entry.SecondaryMoods.ToList();
+        if (isChecked)
+        {
+            if (current.Count < 2)
+            {
+                current.Add(mood);
+            }
+        }
+        else
+        {
+            current.Remove(mood);
+        }
+        _entry.SecondaryMoods = current;
+    }
+
+    private void AddTag(string tag)
+    {
+        var tags = _entry.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).ToList();
+        if (!tags.Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)))
+        {
+            tags.Add(tag);
+            _entry.Tags = string.Join(", ", tags);
+        }
+    }
+
+    private MarkupString ConvertMarkdown(string? markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return new MarkupString("");
+        var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
+        var html = Markdown.ToHtml(markdown, pipeline);
+        return new MarkupString(html);
     }
 }

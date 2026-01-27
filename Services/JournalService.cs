@@ -63,7 +63,7 @@ namespace journalapp.Services
             await db.DeleteAsync(entry);
         }
 
-        public async Task<List<JournalEntry>> GetEntriesAsync(string? searchTerm = null, DateTime? from = null, DateTime? to = null, MoodType? mood = null, string? tag = null)
+        public async Task<List<JournalEntry>> GetEntriesAsync(string? searchTerm = null, DateTime? from = null, DateTime? to = null, MoodType? mood = null, string? tag = null, int? page = null, int pageSize = 10)
         {
             var db = await _dbService.GetConnectionAsync();
             var query = db.Table<JournalEntry>();
@@ -79,8 +79,7 @@ namespace journalapp.Services
 
             var list = await query.ToListAsync();
 
-            // Client-side filtering for complex types like string contains or tags
-            // SQLite-net-pcl basic linq support is limited for contains
+            // Client-side filtering for complex types
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
                 var lower = searchTerm.ToLower();
@@ -93,7 +92,20 @@ namespace journalapp.Services
                 list = list.Where(e => e.Tags.ToLower().Contains(lowerTag)).ToList();
             }
 
-            return list.OrderByDescending(e => e.Date).ToList();
+            list = list.OrderByDescending(e => e.Date).ToList();
+
+            if (page.HasValue)
+            {
+                list = list.Skip((page.Value - 1) * pageSize).Take(pageSize).ToList();
+            }
+
+            return list;
+        }
+
+        public async Task<int> GetTotalEntriesCountAsync(string? searchTerm = null, MoodType? mood = null, string? tag = null)
+        {
+             var entries = await GetEntriesAsync(searchTerm, null, null, mood, tag);
+             return entries.Count;
         }
 
         // Analytics
@@ -106,19 +118,8 @@ namespace journalapp.Services
 
             int streak = 0;
             var today = DateTime.Today;
-            
-            // If the latest entry is today or yesterday, the streak is alive (potentially)
-            // But strict streak: consecutive days including today or ending yesterday.
-            
-            var latestDate = entries.First().Date.Date;
-            if (latestDate < today.AddDays(-1)) return 0; // Streak broken
-
-            // Simple streak logic
-            // We need to check day by day backwards
-            // Map dates to a hashset for O(1) lookups
             var dates = entries.Select(e => e.Date.Date).ToHashSet();
             
-            // Start checking from today or yesterday
             var current = today;
             if (!dates.Contains(current)) current = today.AddDays(-1);
             if (!dates.Contains(current)) return 0; 
@@ -129,6 +130,68 @@ namespace journalapp.Services
                 current = current.AddDays(-1);
             }
             return streak;
+        }
+
+        public async Task<int> GetLongestStreakAsync()
+        {
+            var db = await _dbService.GetConnectionAsync();
+            var entries = await db.Table<JournalEntry>().OrderBy(e => e.Date).ToListAsync();
+            
+            if (!entries.Any()) return 0;
+
+            int longestStreak = 0;
+            int currentStreak = 0;
+            DateTime? lastDate = null;
+
+            foreach (var entry in entries)
+            {
+                var date = entry.Date.Date;
+                if (lastDate == null || date == lastDate.Value.AddDays(1))
+                {
+                    currentStreak++;
+                }
+                else if (date != lastDate.Value) // Skip same day if any
+                {
+                    currentStreak = 1;
+                }
+                
+                if (currentStreak > longestStreak) longestStreak = currentStreak;
+                lastDate = date;
+            }
+
+            return longestStreak;
+        }
+
+        public async Task<int> GetMissedDaysAsync()
+        {
+            var db = await _dbService.GetConnectionAsync();
+            var entries = await db.Table<JournalEntry>().OrderBy(e => e.Date).ToListAsync();
+            
+            if (!entries.Any()) return 0;
+
+            var firstDate = entries.First().Date.Date;
+            var lastDate = DateTime.Today;
+            int totalDays = (lastDate - firstDate).Days + 1;
+            int recordedDays = entries.Select(e => e.Date.Date).Distinct().Count();
+
+            return Math.Max(0, totalDays - recordedDays);
+        }
+
+        public async Task<Dictionary<DateTime, int>> GetWordCountTrendsAsync(int days = 30)
+        {
+            var db = await _dbService.GetConnectionAsync();
+            var startDate = DateTime.Today.AddDays(-days);
+            var entries = await db.Table<JournalEntry>().Where(e => e.Date >= startDate).ToListAsync();
+            
+            var trends = new Dictionary<DateTime, int>();
+            for (int i = 0; i <= days; i++)
+            {
+                var date = startDate.AddDays(i);
+                var entry = entries.FirstOrDefault(e => e.Date.Date == date);
+                int count = entry?.Content?.Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries).Length ?? 0;
+                trends[date] = count;
+            }
+            return trends;
         }
 
         public async Task<Dictionary<MoodType, int>> GetMoodDistributionAsync()
