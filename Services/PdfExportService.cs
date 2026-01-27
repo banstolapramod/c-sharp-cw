@@ -77,12 +77,11 @@ namespace journalapp.Services
                 });
 
                 document.GeneratePdf(filePath);
-
-                return $"Exported to: {filePath}";
+                return filePath;
             }
             catch (Exception ex)
             {
-                return $"Error exporting PDF: {ex.Message}";
+                throw new Exception($"Error exporting PDF: {ex.Message}", ex);
             }
         }
     }

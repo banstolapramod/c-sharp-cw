@@ -54,7 +54,12 @@
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <div>
                                 <h5 class="mb-0">@(string.IsNullOrEmpty(entry.Title) ? "Untitled" : entry.Title)</h5>
-                                <small class="text-muted">@entry.Date.ToString("D")</small>
+                                <div class="d-flex align-items-center gap-2">
+                                    <small class="text-muted">@entry.Date.ToString("D")</small>
+                                    <button class="btn btn-sm btn-link p-0 text-primary" title="Edit Entry">
+                                        <i class="bi bi-pencil-square"></i> Edit
+                                    </button>
+                                </div>
                             </div>
                             <span class="badge bg-primary rounded-pill">@entry.PrimaryMood</span>
                         </div>

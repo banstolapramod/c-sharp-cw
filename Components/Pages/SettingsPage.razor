@@ -91,9 +91,22 @@
              return;
         }
 
-        var result = await PdfService.ExportEntriesToPdfAsync(entries, _startDate, _endDate);
-        _pinMessage = result;
-        await JSRuntime.InvokeVoidAsync("alert", result);
+        try 
+        {
+            var filePath = await PdfService.ExportEntriesToPdfAsync(entries, _startDate, _endDate);
+            _pinMessage = "PDF exported successfully!";
+            
+            // Open the file using the system's default viewer
+            await Launcher.Default.OpenAsync(new OpenFileRequest
+            {
+                File = new ReadOnlyFile(filePath)
+            });
+        }
+        catch (Exception ex)
+        {
+            _pinMessage = $"Error: {ex.Message}";
+            await JSRuntime.InvokeVoidAsync("alert", _pinMessage);
+        }
         
         await Task.Delay(5000);
         _pinMessage = "";

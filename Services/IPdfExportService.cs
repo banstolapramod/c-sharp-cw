@@ -4,6 +4,9 @@ namespace journalapp.Services
 {
     public interface IPdfExportService
     {
+        /// <summary>
+        /// Exports entries to PDF and returns the absolute file path.
+        /// </summary>
         Task<string> ExportEntriesToPdfAsync(List<JournalEntry> entries, DateTime startDate, DateTime endDate);
     }
 

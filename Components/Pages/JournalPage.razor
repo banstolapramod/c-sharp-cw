@@ -59,9 +59,17 @@
 
         <div class="mb-3">
             <label class="form-label fw-bold">Content (Markdown supported)</label>
+            <div class="markdown-toolbar mb-2 btn-group btn-group-sm">
+                <button type="button" class="btn btn-outline-secondary" @onclick='() => ApplyMarkdown("bold")' title="Bold"><i class="bi bi-type-bold"></i></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick='() => ApplyMarkdown("italic")' title="Italic"><i class="bi bi-type-italic"></i></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick='() => ApplyMarkdown("header")' title="Header"><i class="bi bi-type-h3"></i></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick='() => ApplyMarkdown("list")' title="List"><i class="bi bi-list-ul"></i></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick='() => ApplyMarkdown("link")' title="Link"><i class="bi bi-link-45deg"></i></button>
+                <button type="button" class="btn btn-outline-secondary" @onclick='() => ApplyMarkdown("code")' title="Code"><i class="bi bi-code-slash"></i></button>
+            </div>
             <div class="row">
                 <div class="col-md-6">
-                    <textarea @bind="_entry.Content" @bind:event="oninput" class="form-control" style="height: 300px;" placeholder="Write your thoughts..."></textarea>
+                    <textarea @ref="_contentTextArea" @bind="_entry.Content" @bind:event="oninput" class="form-control" style="height: 300px;" placeholder="Write your thoughts..."></textarea>
                     <div class="mt-2 text-muted small">Word count: @WordCount</div>
                 </div>
                 <div class="col-md-6">
@@ -120,6 +128,13 @@
     private JournalEntry _entry = new();
     private string _statusMessage = "";
     private readonly string[] _prebuiltTags = { "Work", "Personal", "Health", "Gratitude", "Exercise", "Reading", "Study", "Hobby" };
+    private ElementReference _contentTextArea;
+
+    private async Task ApplyMarkdown(string format)
+    {
+        _entry.Content = await JSRuntime.InvokeAsync<string>("markdownEditor.insertMarkdown", _contentTextArea, format);
+        StateHasChanged();
+    }
 
     private int WordCount => string.IsNullOrWhiteSpace(_entry.Content) 
         ? 0 

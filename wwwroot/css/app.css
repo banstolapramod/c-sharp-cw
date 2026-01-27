@@ -178,7 +178,7 @@ button {
     box-shadow: 0 0 0 2px rgba(98, 0, 234, 0.2);
 }
 
-textarea.form-control {
+181: textarea.form-control {
     min-height: 200px;
     resize: vertical;
 }
@@ -320,4 +320,25 @@ textarea.form-control {
 
 .prebuilt-tags .btn {
     border-radius: 20px;
+}
+
+/* Markdown Toolbar Styles */
+.markdown-toolbar {
+    background-color: var(--sidebar-bg);
+    padding: 0.25rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    display: inline-flex;
+}
+
+.markdown-toolbar .btn {
+    border: none !important;
+    background: transparent !important;
+    color: var(--sidebar-text);
+    padding: 0.35rem 0.6rem;
+}
+
+.markdown-toolbar .btn:hover {
+    background-color: rgba(98, 0, 234, 0.1) !important;
+    color: var(--primary-color) !important;
 }
